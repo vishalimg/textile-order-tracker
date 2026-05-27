@@ -1,0 +1,938 @@
+<script>
+
+function openPrintOutPage(id){
+
+const order = orders.find(order => order.id === id);
+
+const status = prompt(
+"Print Out Status Type:\n\n1 = OK\n2 = Pending"
+);
+
+if(status === "1"){
+
+order.jobCardDone = true;
+
+}else if(status === "2"){
+
+order.jobCardDone = false;
+
+}else{
+return;
+}
+
+saveStorage();
+
+renderOrders();
+
+}
+
+</script>
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Textile Order Tracking</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#f3f4f6;
+padding:20px;
+}
+
+.container{
+max-width:1400px;
+margin:auto;
+}
+
+button{
+border:none;
+cursor:pointer;
+font-weight:600;
+transition:0.2s;
+}
+
+button:hover{
+transform:translateY(-1px);
+}
+
+input,
+textarea,
+select{
+width:100%;
+padding:14px;
+border:1px solid #d1d5db;
+border-radius:14px;
+font-size:16px;
+outline:none;
+margin-top:10px;
+}
+
+.topbar{
+display:flex;
+justify-content:space-between;
+align-items:center;
+flex-wrap:wrap;
+gap:15px;
+margin-bottom:25px;
+}
+
+.filters{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+align-items:center;
+}
+
+.filter-btn{
+padding:12px 18px;
+border-radius:14px;
+font-size:16px;
+color:white;
+}
+
+.orders{
+display:grid;
+gap:18px;
+}
+
+.card{
+background:white;
+padding:22px;
+border-radius:24px;
+box-shadow:0 6px 18px rgba(0,0,0,0.08);
+border:1px solid #ececec;
+}
+
+.card-row{
+display:flex;
+justify-content:space-between;
+align-items:flex-start;
+gap:20px;
+flex-wrap:wrap;
+}
+
+.left{
+display:flex;
+gap:18px;
+align-items:flex-start;
+flex:1;
+}
+
+.eye-btn{
+width:65px;
+height:65px;
+border-radius:20px;
+background:linear-gradient(45deg,#7c3aed,#2563eb);
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:28px;
+color:white;
+cursor:pointer;
+flex-shrink:0;
+}
+
+.order-info{
+flex:1;
+}
+
+.order-head{
+display:flex;
+align-items:flex-start;
+gap:20px;
+flex-wrap:wrap;
+}
+
+.order-no{
+font-size:34px;
+font-weight:900;
+color:#111827;
+min-width:140px;
+}
+
+.short-notes{
+font-size:28px;
+font-weight:600;
+line-height:1.3;
+color:#4b5563;
+display:flex;
+flex-direction:column;
+gap:3px;
+}
+
+.actions{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+align-items:center;
+}
+
+.action-btn{
+padding:12px 18px;
+border-radius:14px;
+font-size:16px;
+}
+
+.detail-box{
+margin-top:18px;
+display:flex;
+flex-direction:column;
+gap:14px;
+}
+
+.detail-section{
+background:#f9fafb;
+padding:18px;
+border-radius:18px;
+border:1px solid #e5e7eb;
+}
+
+.detail-title{
+font-size:20px;
+font-weight:700;
+margin-bottom:10px;
+}
+
+.live-box{
+min-height:100px;
+resize:vertical;
+}
+
+.preview-img{
+max-width:250px;
+margin-top:15px;
+border-radius:14px;
+border:2px solid #ddd;
+display:block;
+}
+
+.popup{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.5);
+display:none;
+align-items:center;
+justify-content:center;
+z-index:999;
+}
+
+.popup-box{
+background:white;
+padding:25px;
+border-radius:20px;
+width:300px;
+}
+
+.popup-title{
+font-size:24px;
+font-weight:700;
+margin-bottom:20px;
+text-align:center;
+}
+
+.popup-buttons{
+display:flex;
+flex-direction:column;
+gap:12px;
+}
+
+.popup-buttons button{
+padding:14px;
+border-radius:14px;
+font-size:18px;
+color:white;
+}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<div class="topbar">
+
+<div class="filters">
+
+<button class="filter-btn" style="background:#111827;" onclick="sortOldFirst()">
+Old First
+</button>
+
+<button class="filter-btn" style="background:#4f46e5;" onclick="sortNewFirst()">
+New First
+</button>
+
+<button class="filter-btn" style="background:#0f766e;" onclick="sortSerialWise()">
+Serial Wise
+</button>
+
+<button class="filter-btn" style="background:#16a34a;" onclick="filterPrintOutOk()">
+Print Out OK
+</button>
+
+<button class="filter-btn" style="background:#dc2626;" onclick="filterPrintOutPending()">
+Print Out Baki
+</button>
+
+<button class="filter-btn" style="background:#15803d;" onclick="filterDeliveryOk()">
+Delivery OK
+</button>
+
+<button class="filter-btn" style="background:#b91c1c;" onclick="filterDeliveryPending()">
+Delivery Baki
+</button>
+
+<button class="filter-btn" style="background:#6b7280;" onclick="renderOrders()">
+All
+</button>
+
+<input
+type="text"
+id="searchInput"
+placeholder="Search Order"
+style="width:240px;"
+onkeyup="renderOrders()"
+>
+
+</div>
+
+<h1 style="font-size:44px; font-weight:900; color:#111827;">
+Textile Order Tracking
+</h1>
+
+<button
+onclick="openEntryPage()"
+style="
+background:linear-gradient(45deg,#7c3aed,#2563eb);
+color:white;
+padding:14px 24px;
+border-radius:18px;
+font-size:18px;
+"
+>
++ Add New Order
+</button>
+
+</div>
+
+<div id="mainPage">
+<div class="orders" id="ordersContainer"></div>
+</div>
+
+<div id="entryPage" style="display:none;">
+
+<div
+style="
+background:white;
+padding:25px;
+border-radius:24px;
+box-shadow:0 6px 18px rgba(0,0,0,0.08);
+"
+>
+
+<div style="display:flex; justify-content:space-between; align-items:center;">
+
+<h2 style="font-size:34px; color:#4c1d95;">
+Order Entry
+</h2>
+
+<button
+onclick="backToMain()"
+style="
+background:#e5e7eb;
+padding:12px 18px;
+border-radius:14px;
+"
+>
+← Back
+</button>
+
+</div>
+
+<input type="text" id="orderNo" placeholder="Order Number">
+
+<textarea
+id="orderDetails"
+rows="10"
+placeholder="Enter full order details..."
+></textarea>
+
+<textarea
+id="notes"
+rows="3"
+placeholder="Main Notes..."
+></textarea>
+
+<div style="
+margin-top:15px;
+background:#f9fafb;
+padding:18px;
+border-radius:18px;
+border:1px solid #e5e7eb;
+">
+
+<div style="
+font-size:18px;
+font-weight:700;
+margin-bottom:10px;
+">
+Upload Photo
+</div>
+
+<input
+type="file"
+id="entryPhoto"
+accept="image/*"
+onchange="previewEditPhoto(event)"
+>
+
+<div
+id="editPhotoPreview"
+style="margin-top:15px;"
+>
+</div>
+
+</div>
+
+<input
+type="text"
+id="shortNote1"
+placeholder="Short Note 1"
+>
+
+<input
+type="text"
+id="shortNote2"
+placeholder="Short Note 2"
+>
+
+<button
+onclick="saveOrder()"
+style="
+margin-top:15px;
+background:linear-gradient(45deg,#7c3aed,#2563eb);
+color:white;
+padding:16px;
+border-radius:18px;
+font-size:20px;
+width:100%;
+"
+>
+Save Order
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="popup" id="statusPopup">
+
+<div class="popup-box">
+
+<div class="popup-title" id="popupTitle">
+Select Status
+</div>
+
+<div class="popup-buttons">
+
+<button
+style="background:#16a34a;"
+onclick="setStatus(true)"
+>
+OK
+</button>
+
+<button
+style="background:#dc2626;"
+onclick="setStatus(false)"
+>
+Pending
+</button>
+
+<button
+style="background:#6b7280;"
+onclick="closePopup()"
+>
+Cancel
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let orders = JSON.parse(localStorage.getItem('textileOrders')) || [];
+
+let editingId = null;
+
+let currentStatusType = '';
+let currentOrderId = null;
+
+renderOrders();
+
+function saveStorage(){
+localStorage.setItem('textileOrders',JSON.stringify(orders));
+}
+
+function previewEditPhoto(event){
+
+const file = event.target.files[0];
+
+if(!file) return;
+
+const reader = new FileReader();
+
+reader.onload = function(e){
+
+document.getElementById('editPhotoPreview').innerHTML =
+'<img src="'+e.target.result+'" class="preview-img">';
+
+};
+
+reader.readAsDataURL(file);
+}
+
+function openEntryPage(){
+
+document.getElementById('mainPage').style.display='none';
+document.getElementById('entryPage').style.display='block';
+}
+
+function backToMain(){
+
+document.getElementById('mainPage').style.display='block';
+document.getElementById('entryPage').style.display='none';
+
+clearForm();
+}
+
+function clearForm(){
+
+document.getElementById('orderNo').value='';
+document.getElementById('orderDetails').value='';
+document.getElementById('notes').value='';
+document.getElementById('shortNote1').value='';
+document.getElementById('shortNote2').value='';
+document.getElementById('entryPhoto').value='';
+document.getElementById('editPhotoPreview').innerHTML='';
+
+editingId=null;
+}
+
+function saveOrder(){
+
+const orderNo=document.getElementById('orderNo').value;
+
+if(orderNo===''){
+alert('Enter Order Number');
+return;
+}
+
+const fileInput = document.getElementById('entryPhoto');
+
+const file = fileInput.files[0];
+
+const oldData = orders.find(item => item.id === editingId);
+
+const orderId = editingId || Date.now();
+
+function finalSave(photoData=''){
+
+const order={
+
+id:orderId,
+
+orderNo,
+
+orderDetails:document.getElementById('orderDetails').value,
+
+notes:document.getElementById('notes').value,
+
+shortNote1:document.getElementById('shortNote1').value,
+
+shortNote2:document.getElementById('shortNote2').value,
+
+photo: photoData || oldData?.photo || '',
+
+showDetails:false,
+
+jobCardDone:oldData?.jobCardDone || false,
+
+paperPrintDone:oldData?.paperPrintDone || false,
+
+fusingDone:oldData?.fusingDone || false,
+
+deliveryDone:oldData?.deliveryDone || false
+
+};
+
+if(editingId){
+
+orders=orders.map(item=>item.id===editingId ? order : item);
+
+}else{
+
+orders.push(order);
+}
+
+saveStorage();
+
+renderOrders();
+
+backToMain();
+
+}
+
+if(file){
+
+const reader = new FileReader();
+
+reader.onload = function(e){
+
+finalSave(e.target.result);
+
+};
+
+reader.readAsDataURL(file);
+
+}else{
+
+finalSave();
+
+}
+
+}
+
+function toggleDetails(id){
+
+orders = orders.map(order=>{
+
+if(order.id===id){
+order.showDetails=!order.showDetails;
+}
+
+return order;
+});
+
+renderOrders();
+}
+
+function openStatusPopup(type,id){
+
+currentStatusType = type;
+currentOrderId = id;
+
+document.getElementById('popupTitle').innerHTML = type + ' Status';
+
+document.getElementById('statusPopup').style.display='flex';
+}
+
+function closePopup(){
+
+document.getElementById('statusPopup').style.display='none';
+}
+
+function setStatus(value){
+
+orders = orders.map(order=>{
+
+if(order.id===currentOrderId){
+
+if(currentStatusType==='Print Out'){
+order.jobCardDone=value;
+}
+
+if(currentStatusType==='Paper Print'){
+order.paperPrintDone=value;
+}
+
+if(currentStatusType==='Fusing'){
+order.fusingDone=value;
+}
+
+if(currentStatusType==='Delivery'){
+order.deliveryDone=value;
+}
+
+}
+
+return order;
+
+});
+
+saveStorage();
+
+renderOrders();
+
+closePopup();
+
+}
+
+function sortOldFirst(){
+orders.sort((a,b)=>a.id-b.id);
+renderOrders();
+}
+
+function sortNewFirst(){
+orders.sort((a,b)=>b.id-a.id);
+renderOrders();
+}
+
+function sortSerialWise(){
+orders.sort((a,b)=>parseInt(a.orderNo||0)-parseInt(b.orderNo||0));
+renderOrders();
+}
+
+function filterPrintOutOk(){
+renderFiltered(orders.filter(order=>order.jobCardDone));
+}
+
+function filterPrintOutPending(){
+renderFiltered(orders.filter(order=>!order.jobCardDone));
+}
+
+function filterDeliveryOk(){
+renderFiltered(orders.filter(order=>order.deliveryDone));
+}
+
+function filterDeliveryPending(){
+renderFiltered(orders.filter(order=>!order.deliveryDone));
+}
+
+function renderFiltered(data){
+
+const container=document.getElementById('ordersContainer');
+
+container.innerHTML='';
+
+data.forEach(order=>{
+container.appendChild(createCard(order));
+});
+
+}
+
+function createCard(order){
+
+const card=document.createElement('div');
+
+card.className='card';
+
+card.innerHTML=`
+
+<div class="card-row">
+
+<div class="left">
+
+<div
+class="eye-btn"
+onclick="toggleDetails(${order.id})"
+>
+👁️
+</div>
+
+<div class="order-info">
+
+<div class="order-head">
+
+<div class="order-no">
+${order.orderNo}
+</div>
+
+<div class="short-notes">
+
+${order.shortNote1 ? `<div>${order.shortNote1}</div>` : ''}
+
+${order.shortNote2 ? `<div>${order.shortNote2}</div>` : ''}
+
+</div>
+
+</div>
+
+${order.showDetails ? `
+
+<div class="detail-box">
+
+<div class="detail-section">
+
+<div class="detail-title">
+Order Details
+</div>
+
+<textarea class="live-box">${order.orderDetails}</textarea>
+
+</div>
+
+<div class="detail-section">
+
+<div class="detail-title">
+Uploaded Photo
+</div>
+
+${order.photo ? `
+<img src="${order.photo}" class="preview-img">
+` : 'No Photo'}
+
+</div>
+
+</div>
+
+` : ''}
+
+</div>
+
+</div>
+
+<div class="actions">
+
+<button
+onclick="openStatusPopup('Print Out',${order.id})"
+class="action-btn"
+style="
+background:${order.jobCardDone ? '#16a34a' : '#eef6ff'};
+color:${order.jobCardDone ? 'white' : '#2563eb'};
+"
+>
+Print Out
+</button>
+
+<button
+onclick="openStatusPopup('Paper Print',${order.id})"
+class="action-btn"
+style="
+background:${order.paperPrintDone ? '#16a34a' : '#eef6ff'};
+color:${order.paperPrintDone ? 'white' : '#2563eb'};
+"
+>
+Paper Print
+</button>
+
+<button
+onclick="openStatusPopup('Fusing',${order.id})"
+class="action-btn"
+style="
+background:${order.fusingDone ? '#16a34a' : '#eef6ff'};
+color:${order.fusingDone ? 'white' : '#2563eb'};
+"
+>
+Fusing
+</button>
+
+<button
+onclick="openStatusPopup('Delivery',${order.id})"
+class="action-btn"
+style="
+background:${order.deliveryDone ? '#16a34a' : '#eef6ff'};
+color:${order.deliveryDone ? 'white' : '#2563eb'};
+"
+>
+Delivery
+</button>
+
+<button
+onclick="editOrder(${order.id})"
+class="action-btn"
+style="background:#2563eb; color:white;"
+>
+Edit
+</button>
+
+<button
+onclick="deleteOrder(${order.id})"
+class="action-btn"
+style="background:#dc2626; color:white;"
+>
+Delete
+</button>
+
+</div>
+
+</div>
+
+`;
+
+return card;
+}
+
+function editOrder(id){
+
+const order=orders.find(order=>order.id===id);
+
+editingId=id;
+
+document.getElementById('orderNo').value=order.orderNo;
+document.getElementById('orderDetails').value=order.orderDetails;
+document.getElementById('notes').value=order.notes;
+document.getElementById('shortNote1').value=order.shortNote1;
+document.getElementById('shortNote2').value=order.shortNote2;
+
+openEntryPage();
+
+setTimeout(()=>{
+
+document.getElementById('editPhotoPreview').innerHTML =
+
+order.photo
+? '<img src="'+order.photo+'" class="preview-img">'
+: '';
+
+},100);
+
+}
+
+function deleteOrder(id){
+
+if(!confirm('Delete this order?')) return;
+
+orders=orders.filter(order=>order.id!==id);
+
+saveStorage();
+
+renderOrders();
+}
+
+function renderOrders(){
+
+const search=document.getElementById('searchInput').value.toLowerCase();
+
+const filtered=orders.filter(order=>{
+
+return (
+
+(order.orderNo || '').toLowerCase().includes(search)
+||
+(order.orderDetails || '').toLowerCase().includes(search)
+||
+(order.shortNote1 || '').toLowerCase().includes(search)
+||
+(order.shortNote2 || '').toLowerCase().includes(search)
+
+);
+
+});
+
+renderFiltered(filtered);
+}
+
+</script>
+
+</body>
+</html>
+
